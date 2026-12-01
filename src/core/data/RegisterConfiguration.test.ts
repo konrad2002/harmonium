@@ -2,6 +2,7 @@ import {describe, it, expect} from "vitest";
 import type {HarmoniumTone} from "../model/HarmoniumTone.ts";
 import type {Register} from "./RegisterConfiguration.ts";
 import {
+    baseToneName,
     getKeyColour,
     getManualKeyColours,
     computeKeyColourPositions,
@@ -131,6 +132,13 @@ describe("formatToneNameWithOctave", () => {
     it("appends one apostrophe per octave shifted up", () => {
         expect(formatToneNameWithOctave("c°", 1)).toBe("c°'");
         expect(formatToneNameWithOctave("c°", 3)).toBe("c°'''");
+    });
+});
+
+describe("baseToneName", () => {
+    it("removes the octave marks only", () => {
+        expect(baseToneName("c°''")).toBe("c°");
+        expect(baseToneName("es+1")).toBe("es+1");
     });
 });
 

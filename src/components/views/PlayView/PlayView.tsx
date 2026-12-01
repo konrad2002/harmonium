@@ -11,7 +11,8 @@ import {useKeyboardSetup} from "../../../hooks/useKeyboardSetup.ts";
 import useTimelinePlayer from "../../../hooks/useTimelinePlayer.ts";
 import useKeySounding from "../../../hooks/useKeySounding.ts";
 import {getCompositionDuration} from "../../../core/helper/ComposeTimelineHelper.ts";
-import {OCTAVE_WINDOW, slotForKey} from "../../../core/data/KeyboardMapping.ts";
+import {slotForKey} from "../../../core/data/KeyboardMapping.ts";
+import {useColumnName} from "../../../hooks/useColumnName.ts";
 import {useI18n} from "../../../i18n.tsx";
 
 /** Plays the composition made in the Compose view, with the sounding keys lit up. */
@@ -19,7 +20,8 @@ export default function PlayView() {
     const {t} = useI18n();
     const instrument = useInstrumentTones();
     const [notes] = useComposition();
-    const {octave, assign} = useKeyboardSetup();
+    const {start, assign} = useKeyboardSetup();
+    const columnName = useColumnName();
 
     // Keyboard setup: choosing a computer key, then a manual key, assigns it
     const [setupOpen, setSetupOpen] = useState(false);
@@ -29,16 +31,16 @@ export default function PlayView() {
     const assignKey = useCallback((keyIndex: number) => {
         if (!assigningCode) return;
 
-        const slot = slotForKey(keyIndex, octave, instrument.keyTones);
+        const slot = slotForKey(keyIndex, start);
         if (!slot) {
-            setSetupMessage(t("keyboard.outOfRange", {first: octave, last: octave + OCTAVE_WINDOW - 1}));
+            setSetupMessage(t("keyboard.outOfRange", {first: columnName(start)}));
             return;
         }
 
         assign(assigningCode, slot);
         setAssigningCode(null);
         setSetupMessage(null);
-    }, [assigningCode, octave, instrument.keyTones, assign, t]);
+    }, [assigningCode, start, assign, columnName, t]);
 
     const changeAssigning = useCallback((code: string | null) => {
         setAssigningCode(code);
@@ -91,6 +93,7 @@ export default function PlayView() {
                 selectionMode={assigningCode !== null}
                 onSelectKey={assignKey}
                 showVolume={false}
+                showKeyMapping={setupOpen}
             />
         </>
     );

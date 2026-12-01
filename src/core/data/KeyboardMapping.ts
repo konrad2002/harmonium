@@ -1,120 +1,115 @@
-import type {HarmoniumTone} from "../model/HarmoniumTone.ts";
-import {KEY_COLOURS} from "./ManualLayout.ts";
-import type {KeyColour} from "./RegisterConfiguration.ts";
+import {KEY_COLUMNS, KEY_SLOTS, getColumnSize, getKeyIndex} from "./ManualLayout.ts";
+import {MANUAL_ROW_COUNT} from "./RegisterConfiguration.ts";
 
 /**
- * Playing the manual with the computer keyboard. Each laptop key (by `KeyboardEvent.code`) is
- * assigned a slot: a manual key described relative to the selected octave, so that shifting the
- * octave moves everything at once.
+ * Playing the manual with the computer keyboard, laid out like the instrument: the manual is a
+ * grid of columns (one per semitone) with 4 or 5 keys stacked in each (the microtonal variants),
+ * and the computer keyboard is a grid too. Each computer key (by `KeyboardEvent.code`) is assigned
+ * a slot: a column relative to the start of the playing window, and a key position in that column.
+ * Moving the window shifts everything at once.
  */
 export interface KeySlot {
-    colour: KeyColour;
-    // Semitones above the start of the selected octave (0 to 12 * OCTAVE_WINDOW - 1)
-    semitone: number;
-    // Base name of the assigned tone (without octave marks); tells apart tones of the same
-    // semitone, e.g. gis° and as°
-    tone?: string;
+    // Columns to the right of the window start (0 to WINDOW_REACH - 1)
+    column: number;
+    // Position of the key within its column, 0 = top (0 to 4)
+    row: number;
 }
 
 export type KeyboardMapping = Record<string, KeySlot>;
 
 export interface KeyboardSetup {
-    octave: number;
+    // Manual column played by the leftmost computer key column
+    start: number;
     mapping: KeyboardMapping;
 }
 
-export const MIN_OCTAVE = 0;
-// The keys end in octave 5 (two or so tones), so higher octaves would be silent
-export const MAX_OCTAVE = 4;
-// Octave 2 starts at middle C (c° = MIDI 60)
-export const DEFAULT_OCTAVE = 2;
-// Slots can reach this many octaves above the selected one
-export const OCTAVE_WINDOW = 3;
+export const MIN_START = 0;
+export const MAX_START = MANUAL_ROW_COUNT - 1;
+// Slots can reach this many columns to the right of the window start
+export const WINDOW_REACH = 36;
+// Most keys a manual column holds
+const MAX_COLUMN_SIZE = 5;
 
-const COLOURS: KeyColour[] = ["red", "white", "blue", "yellow"];
-
-/** Tone name without the octave marks (') the manual adds. */
-export function baseToneName(name: string): string {
-    return name.replace(/'+$/, "");
+/** Semitone of a manual column within its octave (0 = C); the manual starts at F. */
+export function columnNote(column: number): number {
+    return (column + 5) % 12;
 }
 
-/** Semitones above the lowest c° (the tuning's reference tone) that a tone sounds at. */
-export function toneSemitone(tone: HarmoniumTone): number {
-    return Math.round(tone.cent / 100);
+/** Octave a manual column belongs to; octave 2 starts at middle C (c°''). */
+export function columnOctave(column: number): number {
+    return Math.floor((column + 5) / 12);
+}
+
+// The C of octave 2
+export const DEFAULT_START = 19;
+
+/** The manual key a slot plays with the window at `start`, or null if there is no such key. */
+export function resolveSlot(slot: KeySlot, start: number): number | null {
+    const column = start + slot.column;
+    if (column < 0 || column >= MANUAL_ROW_COUNT || slot.row >= getColumnSize(column)) return null;
+    return getKeyIndex(column, slot.row);
+}
+
+/** The slot that plays a manual key with the window at `start`, or null if it is out of reach. */
+export function slotForKey(key: number, start: number): KeySlot | null {
+    const column = KEY_COLUMNS[key] - start;
+    if (column < 0 || column >= WINDOW_REACH) return null;
+    return {column, row: KEY_SLOTS[key]};
 }
 
 /**
- * The manual key a slot refers to in the given octave, or null if the colour has no such tone.
- * Several tones can share a semitone; the slot's own tone wins, otherwise the one closest to it.
+ * The computer keyboard as a grid: every row lists the codes of one key row from left to right,
+ * so that the keys below each other (1, Q, A, Z) form a column. The rows play the keys of a manual
+ * column from top to bottom; 5-key columns keep their lowest key unassigned.
  */
-export function resolveSlot(slot: KeySlot, octave: number, keyTones: (HarmoniumTone | null)[]): number | null {
-    const target = octave * 12 + slot.semitone;
-    let best: number | null = null;
-    let bestScore = Infinity;
-
-    for (let key = 0; key < keyTones.length; key++) {
-        const tone = keyTones[key];
-        if (!tone || KEY_COLOURS[key] !== slot.colour || toneSemitone(tone) !== target) continue;
-
-        const score = baseToneName(tone.name) === slot.tone ? -1 : Math.abs(tone.cent - target * 100);
-        if (score < bestScore) {
-            best = key;
-            bestScore = score;
-        }
-    }
-
-    return best;
-}
-
-/** The slot that describes a manual key in the given octave, or null if it is out of reach. */
-export function slotForKey(key: number, octave: number, keyTones: (HarmoniumTone | null)[]): KeySlot | null {
-    const tone = keyTones[key];
-    if (!tone) return null;
-
-    const semitone = toneSemitone(tone) - octave * 12;
-    if (semitone < 0 || semitone >= 12 * OCTAVE_WINDOW) return null;
-
-    return {colour: KEY_COLOURS[key], semitone, tone: baseToneName(tone.name)};
-}
-
-// Classic piano layout: the lower row holds the white keys, the row above the black keys; the
-// upper two rows repeat it one octave higher. Pairs of [KeyboardEvent.code, semitone].
-const PIANO_LAYOUT: [string, number][] = [
-    ["KeyZ", 0], ["KeyS", 1], ["KeyX", 2], ["KeyD", 3], ["KeyC", 4], ["KeyV", 5],
-    ["KeyG", 6], ["KeyB", 7], ["KeyH", 8], ["KeyN", 9], ["KeyJ", 10], ["KeyM", 11],
-    ["KeyQ", 12], ["Digit2", 13], ["KeyW", 14], ["Digit3", 15], ["KeyE", 16], ["KeyR", 17],
-    ["Digit5", 18], ["KeyT", 19], ["Digit6", 20], ["KeyY", 21], ["Digit7", 22], ["KeyU", 23],
-    ["KeyI", 24], ["Digit9", 25], ["KeyO", 26], ["Digit0", 27], ["KeyP", 28],
+export const KEYBOARD_ROWS: string[][] = [
+    ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal"],
+    ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft", "BracketRight"],
+    ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote", "Backslash"],
+    ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash"],
 ];
 
-/** Piano layout playing the keys of one colour. */
-export function pianoMapping(colour: KeyColour): KeyboardMapping {
-    return Object.fromEntries(PIANO_LAYOUT.map(([code, semitone]) => [code, {colour, semitone}]));
+/** The layout of the instrument: one octave of manual columns across the computer keyboard. */
+export function instrumentMapping(): KeyboardMapping {
+    return Object.fromEntries(KEYBOARD_ROWS.flatMap((codes, row) =>
+        codes.map((code, column) => [code, {column, row}])
+    ));
 }
 
 export function defaultSetup(): KeyboardSetup {
-    return {octave: DEFAULT_OCTAVE, mapping: pianoMapping("yellow")};
+    return {start: DEFAULT_START, mapping: instrumentMapping()};
 }
 
-/** Validates stored JSON; returns null unless it is a complete, valid setup. */
+export function clampStart(start: number): number {
+    return Math.min(Math.max(start, MIN_START), MAX_START);
+}
+
+const isIntegerIn = (value: unknown, min: number, max: number): value is number =>
+    typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+
+/**
+ * Validates stored JSON; returns null unless it is a complete, valid setup. A setup of the earlier
+ * colour-based format keeps its octave and gets the instrument layout.
+ */
 export function parseStoredSetup(raw: unknown): KeyboardSetup | null {
     if (typeof raw !== "object" || raw === null) return null;
-    const {octave, mapping} = raw as Record<string, unknown>;
+    const {start, octave, mapping} = raw as Record<string, unknown>;
 
-    if (typeof octave !== "number" || !Number.isInteger(octave) || octave < MIN_OCTAVE || octave > MAX_OCTAVE) return null;
+    if (start === undefined && isIntegerIn(octave, 0, 4)) {
+        return {start: clampStart(octave * 12 - 5), mapping: instrumentMapping()};
+    }
+
+    if (!isIntegerIn(start, MIN_START, MAX_START)) return null;
     if (typeof mapping !== "object" || mapping === null || Array.isArray(mapping)) return null;
 
     const result: KeyboardMapping = {};
     for (const [code, value] of Object.entries(mapping)) {
         if (typeof value !== "object" || value === null) return null;
-        const {colour, semitone, tone} = value as Record<string, unknown>;
+        const {column, row} = value as Record<string, unknown>;
 
-        if (!COLOURS.includes(colour as KeyColour)) return null;
-        if (typeof semitone !== "number" || !Number.isInteger(semitone) || semitone < 0 || semitone >= 12 * OCTAVE_WINDOW) return null;
-        if (tone !== undefined && typeof tone !== "string") return null;
-
-        result[code] = tone === undefined ? {colour: colour as KeyColour, semitone} : {colour: colour as KeyColour, semitone, tone};
+        if (!isIntegerIn(column, 0, WINDOW_REACH - 1) || !isIntegerIn(row, 0, MAX_COLUMN_SIZE - 1)) return null;
+        result[code] = {column, row};
     }
 
-    return {octave, mapping: result};
+    return {start, mapping: result};
 }

@@ -8,6 +8,8 @@
   cursor: pointer;
   // Allow horizontal swipes on keys to scroll the instrument
   touch-action: pan-x;
+  position: relative;
+  overflow: hidden;
 }
 
 .ManualKeyPressed {
@@ -34,4 +36,19 @@
   line-height: 8px;
   padding-top: 2px;
   font-weight: bold;
+}
+
+.ManualKeyHotkey {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  font-size: 9px;
+  font-weight: bold;
+  line-height: 1;
+  text-align: center;
+  word-break: break-all;
+  color: var(--color-fg);
+  background-color: var(--color-surface);
+  opacity: 0.9;
 }

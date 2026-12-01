@@ -70,23 +70,21 @@ const english = {
     "project.loadConfirm": "Loading replaces the current composition, keyboard layout, registers and sound. Continue?",
     "project.loadFailed": "Loading failed: {{message}}",
     "project.registersMissing": "The registers are not loaded yet.",
-    "keyboard.octave": "Octave {{octave}}",
+    "keyboard.start": "{{note}}, octave {{octave}}",
     "keyboard.octaveDown": "Octave down",
     "keyboard.octaveUp": "Octave up",
-    "keyboard.layoutFor": "Piano layout for",
-    "keyboard.help": "Play with the computer keys. Arrow up/down shift the octave. Click a computer key, then a key on the manual, to change what it plays.",
-    "keyboard.assignHint": "Now click a key on the manual for \"{{key}}\" (from octave {{first}} up to octave {{last}}).",
+    "keyboard.semitoneDown": "Semitone down",
+    "keyboard.semitoneUp": "Semitone up",
+    "keyboard.reset": "Reset layout",
+    "keyboard.help": "The computer keys are laid out like the manual: the key rows 1, Q, A and Z play the keys of a manual column from top to bottom, and the 12 columns side by side play one octave. Arrow up/down move the keys by an octave, arrow left/right by a semitone. Click a computer key, then a key on the manual, to change what it plays.",
+    "keyboard.assignHint": "Now click a key on the manual for \"{{key}}\".",
     "keyboard.unassign": "Unassign",
-    "keyboard.outOfRange": "That key is out of reach: choose one from octave {{first}} up to octave {{last}}, or shift the octave first.",
-    "colour.yellow": "yellow",
-    "colour.blue": "blue",
-    "colour.red": "red",
-    "colour.white": "white",
+    "keyboard.outOfRange": "That key is out of reach: choose one from {{first}} up to three octaves higher, or move the keys first.",
     "register.title": "Registers",
     "placeholder.comingSoon": "This view is coming in a future phase.",
 } as const;
 
-type TranslationKey = keyof typeof english;
+export type TranslationKey = keyof typeof english;
 type TranslationValues = Record<string, string | number>;
 type Translator = (key: TranslationKey, values?: TranslationValues) => string;
 
@@ -157,18 +155,16 @@ const german: Record<TranslationKey, string> = {
     "project.loadConfirm": "Beim Laden werden die aktuelle Komposition, Tastaturbelegung, Register und der Klang ersetzt. Fortfahren?",
     "project.loadFailed": "Laden fehlgeschlagen: {{message}}",
     "project.registersMissing": "Die Register sind noch nicht geladen.",
-    "keyboard.octave": "Oktave {{octave}}",
+    "keyboard.start": "{{note}}, Oktave {{octave}}",
     "keyboard.octaveDown": "Oktave tiefer",
     "keyboard.octaveUp": "Oktave höher",
-    "keyboard.layoutFor": "Klaviertastatur für",
-    "keyboard.help": "Spiele mit den Computertasten. Pfeil hoch/runter wechselt die Oktave. Klicke eine Computertaste und dann eine Taste des Manuals, um zu ändern, was sie spielt.",
-    "keyboard.assignHint": "Klicke jetzt eine Taste des Manuals für \"{{key}}\" (von Oktave {{first}} bis Oktave {{last}}).",
+    "keyboard.semitoneDown": "Halbton tiefer",
+    "keyboard.semitoneUp": "Halbton höher",
+    "keyboard.reset": "Belegung zurücksetzen",
+    "keyboard.help": "Die Computertasten sind wie das Manual angeordnet: Die Tastenreihen 1, Q, A und Y/Z spielen die Tasten einer Manualspalte von oben nach unten, die 12 Spalten nebeneinander spielen eine Oktave. Pfeil hoch/runter verschiebt die Tasten um eine Oktave, Pfeil links/rechts um einen Halbton. Klicke eine Computertaste und dann eine Taste des Manuals, um zu ändern, was sie spielt.",
+    "keyboard.assignHint": "Klicke jetzt eine Taste des Manuals für \"{{key}}\".",
     "keyboard.unassign": "Zuordnung entfernen",
-    "keyboard.outOfRange": "Diese Taste ist nicht erreichbar: Wähle eine von Oktave {{first}} bis Oktave {{last}} oder wechsle zuerst die Oktave.",
-    "colour.yellow": "gelb",
-    "colour.blue": "blau",
-    "colour.red": "rot",
-    "colour.white": "weiß",
+    "keyboard.outOfRange": "Diese Taste ist nicht erreichbar: Wähle eine ab {{first}} bis zu drei Oktaven höher oder verschiebe zuerst die Tasten.",
     "placeholder.comingSoon": "Diese Ansicht wird in einer späteren Phase verfügbar sein.",
 };
 

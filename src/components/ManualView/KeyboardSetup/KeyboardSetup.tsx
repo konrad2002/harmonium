@@ -1,22 +1,22 @@
 import style from "./KeyboardSetup.module.scss";
 import type {HarmoniumTone} from "../../../core/model/HarmoniumTone.ts";
-import {MAX_OCTAVE, MIN_OCTAVE, resolveSlot} from "../../../core/data/KeyboardMapping.ts";
-import type {KeyColour} from "../../../core/data/RegisterConfiguration.ts";
+import {KEY_COLOURS} from "../../../core/data/ManualLayout.ts";
+import {KEYBOARD_ROWS, MAX_START, MIN_START, resolveSlot} from "../../../core/data/KeyboardMapping.ts";
 import {useKeyboardSetup} from "../../../hooks/useKeyboardSetup.ts";
+import {useKeyLabels} from "../../../hooks/useKeyLabels.ts";
+import {useColumnName} from "../../../hooks/useColumnName.ts";
 import {useI18n} from "../../../i18n.tsx";
 
-const ROWS: string[][] = [
-    ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
-    ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP"],
-    ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon"],
-    ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash"],
-];
+// Horizontal offset of every key row, in key widths, as on a computer keyboard
+const ROW_OFFSETS = [0, 0.5, 0.75, 1.25];
 
-const SYMBOLS: Record<string, string> = {Semicolon: ";", Comma: ",", Period: ".", Slash: "/"};
-
-const COLOURS: KeyColour[] = ["yellow", "blue", "red", "white"];
-
-const codeLabel = (code: string) => SYMBOLS[code] ?? code.replace(/^(Key|Digit)/, "");
+// Buttons that move the playing window, by manual columns
+const SHIFTS = [
+    {delta: -12, label: "«", aria: "keyboard.octaveDown"},
+    {delta: -1, label: "‹", aria: "keyboard.semitoneDown"},
+    {delta: 1, label: "›", aria: "keyboard.semitoneUp"},
+    {delta: 12, label: "»", aria: "keyboard.octaveUp"},
+] as const;
 
 type KeyboardSetupProps = {
     // Tone of every manual key (null = unassigned)
@@ -27,48 +27,54 @@ type KeyboardSetupProps = {
     message: string | null;
 };
 
-/** Choose the octave and which manual key each computer key plays. */
+/** Move the playing window and choose which manual key each computer key plays. */
 export default function KeyboardSetup({keyTones, assigningCode, onAssigningChange, message}: KeyboardSetupProps) {
     const {t} = useI18n();
-    const {octave, mapping, shiftOctave, unassign, resetLayout} = useKeyboardSetup();
+    const keyLabel = useKeyLabels();
+    const columnName = useColumnName();
+    const {start, mapping, shift, unassign, resetLayout} = useKeyboardSetup();
+
+    const shiftButton = ({delta, label, aria}: typeof SHIFTS[number]) => (
+        <button
+            key={delta}
+            type="button"
+            className={style.Button}
+            onClick={() => shift(delta)}
+            disabled={delta < 0 ? start <= MIN_START : start >= MAX_START}
+            aria-label={t(aria)}
+            title={t(aria)}
+        >
+            {label}
+        </button>
+    );
 
     return (
         <div className={style.KeyboardSetup}>
             <div className={style.Row}>
                 <div className={style.Group}>
-                    <button type="button" className={style.Button} onClick={() => shiftOctave(-1)} disabled={octave <= MIN_OCTAVE} aria-label={t("keyboard.octaveDown")}>
-                        −
-                    </button>
-                    <span className={style.Octave}>{t("keyboard.octave", {octave})}</span>
-                    <button type="button" className={style.Button} onClick={() => shiftOctave(1)} disabled={octave >= MAX_OCTAVE} aria-label={t("keyboard.octaveUp")}>
-                        +
-                    </button>
+                    {SHIFTS.slice(0, 2).map(shiftButton)}
+                    <span className={style.Start}>{columnName(start)}</span>
+                    {SHIFTS.slice(2).map(shiftButton)}
                 </div>
-                <div className={style.Group}>
-                    <span>{t("keyboard.layoutFor")}</span>
-                    {COLOURS.map(colour => (
-                        <button
-                            key={colour}
-                            type="button"
-                            className={style.Button}
-                            style={{borderColor: `var(--manual-key-${colour})`}}
-                            onClick={() => {
-                                resetLayout(colour);
-                                onAssigningChange(null);
-                            }}
-                        >
-                            {t(`colour.${colour}`)}
-                        </button>
-                    ))}
-                </div>
+                <button
+                    type="button"
+                    className={style.Button}
+                    onClick={() => {
+                        resetLayout();
+                        onAssigningChange(null);
+                    }}
+                >
+                    {t("keyboard.reset")}
+                </button>
             </div>
 
             <div className={style.Keyboard}>
-                {ROWS.map((row, i) => (
-                    <div key={i} className={style.KeyRow} style={{marginLeft: i * 14}}>
+                {KEYBOARD_ROWS.map((row, i) => (
+                    <div key={i} className={style.KeyRow} style={{marginLeft: `calc(${ROW_OFFSETS[i]} * (var(--cap-width) + var(--cap-gap)))`}}>
                         {row.map(code => {
                             const slot = mapping[code];
-                            const key = slot ? resolveSlot(slot, octave, keyTones) : null;
+                            const key = slot ? resolveSlot(slot, start) : null;
+                            const tone = key === null ? null : keyTones[key];
 
                             return (
                                 <button
@@ -77,12 +83,12 @@ export default function KeyboardSetup({keyTones, assigningCode, onAssigningChang
                                     className={`${style.Cap} ${code === assigningCode ? style.CapSelected : ""}`}
                                     onClick={() => onAssigningChange(code === assigningCode ? null : code)}
                                 >
-                                    <span className={style.CapLabel}>{codeLabel(code)}</span>
+                                    <span className={style.CapLabel}>{keyLabel(code)}</span>
                                     <span
-                                        className={`${style.CapTone} ${slot ? "" : style.CapEmpty}`}
-                                        style={slot ? {backgroundColor: `var(--manual-key-${slot.colour})`} : undefined}
+                                        className={`${style.CapTone} ${key === null ? style.CapEmpty : ""}`}
+                                        style={key === null ? undefined : {backgroundColor: `var(--manual-key-${KEY_COLOURS[key]})`}}
                                     >
-                                        {slot ? (key === null ? "–" : keyTones[key]?.name) : ""}
+                                        {slot ? (tone?.name ?? "–") : ""}
                                     </span>
                                 </button>
                             );
@@ -92,7 +98,7 @@ export default function KeyboardSetup({keyTones, assigningCode, onAssigningChang
             </div>
 
             <div className={style.Hint}>
-                {assigningCode ? t("keyboard.assignHint", {key: codeLabel(assigningCode), first: octave, last: octave + 2}) : t("keyboard.help")}
+                {assigningCode ? t("keyboard.assignHint", {key: keyLabel(assigningCode)}) : t("keyboard.help")}
                 {assigningCode && mapping[assigningCode] && (
                     <button
                         type="button"

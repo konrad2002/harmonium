@@ -19,10 +19,14 @@ const COLUMN_FIRST_KEY: number[] = [];
 /** Column of every key. */
 export const KEY_COLUMNS: number[] = [];
 
+/** Position of every key within its column (0 = top). */
+export const KEY_SLOTS: number[] = [];
+
 for (let column = 0; column < MANUAL_ROW_COUNT; column++) {
     COLUMN_FIRST_KEY.push(KEY_COLUMNS.length);
     for (let slot = 0; slot < getColumnSize(column); slot++) {
         KEY_COLUMNS.push(column);
+        KEY_SLOTS.push(slot);
     }
 }
 

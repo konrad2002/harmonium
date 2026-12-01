@@ -1,6 +1,6 @@
 import type {ComposeNote} from "../model/ComposeNote.ts";
 import type {HarmoniumTone} from "../model/HarmoniumTone.ts";
-import {baseToneName} from "../data/KeyboardMapping.ts";
+import {baseToneName} from "../data/RegisterConfiguration.ts";
 import {KEY_COLOURS} from "../data/ManualLayout.ts";
 
 // A tone's octave: its base cents (0 to 1200) plus 1200 per octave shift (see resolveRegisterTone)

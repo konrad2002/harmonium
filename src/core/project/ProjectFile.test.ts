@@ -12,7 +12,7 @@ const registers: Register[] = [
 
 const state: ProjectState = {
     composition: [{id: "a", key: 3, start: 0.5, duration: 0.25}],
-    keyboard: {...defaultSetup(), octave: 3},
+    keyboard: {...defaultSetup(), start: 31},
     registers: {red: 1},
     soundEngine: "sample",
 };
@@ -50,7 +50,7 @@ describe("project file", () => {
         const bad = (section: object) => () => parseProject(JSON.stringify({...file, ...section}), registers);
 
         expect(bad({composition: [{id: "a"}]})).toThrow("composition");
-        expect(bad({keyboard: {octave: 99, mapping: {}}})).toThrow("keyboard");
+        expect(bad({keyboard: {start: 99, mapping: {}}})).toThrow("keyboard");
         expect(bad({registers: {red: 4}})).toThrow("registers");
         expect(bad({registers: {green: 1}})).toThrow("registers");
         expect(bad({soundEngine: "radio"})).toThrow("sound");

@@ -23,8 +23,8 @@
   gap: 8px;
 }
 
-.Octave {
-  min-width: 5.5em;
+.Start {
+  min-width: 9em;
   text-align: center;
   font-weight: 600;
 }
@@ -48,22 +48,26 @@
 }
 
 .Keyboard {
+  --cap-width: 64px;
+  --cap-gap: 4px;
+
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--cap-gap);
   overflow-x: auto;
 }
 
 .KeyRow {
   display: flex;
-  gap: 4px;
+  gap: var(--cap-gap);
 }
 
 .Cap {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 64px;
+  flex: none;
+  width: var(--cap-width);
   padding: 2px;
   background-color: var(--color-bg);
   border: 2px solid var(--color-border);

@@ -2,12 +2,13 @@ import ManualKey from "../ManualKey/ManualKey.tsx";
 import style from "./Manual.module.scss";
 import ManualKeySpacer from "../ManualKeySpacer/ManualKeySpacer.tsx";
 import RegisterSelector from "../RegisterSelector/RegisterSelector.tsx";
-import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import useHarmoniumSynth from "../../../hooks/useHarmoniumSynth.ts";
 import type {InstrumentTones} from "../../../hooks/useInstrumentTones.ts";
 import {KEY_COLOURS} from "../../../core/data/ManualLayout.ts";
 import {resolveSlot} from "../../../core/data/KeyboardMapping.ts";
 import {useKeyboardSetup} from "../../../hooks/useKeyboardSetup.ts";
+import {useKeyLabels} from "../../../hooks/useKeyLabels.ts";
 import Keyboard from "../../KeyboardView/Keyboard/Keyboard.tsx";
 import {useI18n} from "../../../i18n.tsx";
 
@@ -35,10 +36,15 @@ type ManualProps = {
     // Fill the height of a flex column parent: the topSlot gets 60% and the keys 40% of the space
     // left over by the piano reference. The topSlot has to take part in that flex layout.
     fill?: boolean;
+    // Label every manual key with the computer key that plays it (default false)
+    showKeyMapping?: boolean;
 }
 
+// Arrow keys move the playing window: up/down by an octave, left/right by a semitone
+const SHIFTS: Record<string, number> = {ArrowUp: 12, ArrowDown: -12, ArrowRight: 1, ArrowLeft: -1};
 
-export default function Manual({layout, instrument, activeKeys, selectionMode = false, selectedKey = null, onSelectKey, topSlot, onKeyDown, onKeyUp, showVolume = true, showRegisters = true, showFrequencies = true, fill = false}: ManualProps) {
+
+export default function Manual({layout, instrument, activeKeys, selectionMode = false, selectedKey = null, onSelectKey, topSlot, onKeyDown, onKeyUp, showVolume = true, showRegisters = true, showFrequencies = true, fill = false, showKeyMapping = false}: ManualProps) {
     const {registers, activeRegisterIds, toggleRegister, keyTones} = instrument;
     const {t} = useI18n();
 
@@ -64,10 +70,11 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
     // Held computer keys by physical key (e.code): a release must find the note that its press
     // started, even when Shift/Caps Lock changed the character (e.key) in between.
     const heldKeysRef = useRef(new Map<string, number>());
-    const {octave, mapping, shiftOctave} = useKeyboardSetup();
+    const {start, mapping, shift} = useKeyboardSetup();
+    const keyLabel = useKeyLabels();
 
-    // Play the manual via the computer keyboard: each key is assigned a manual key of the selected
-    // octave; arrow up/down shift the octave.
+    // Play the manual via the computer keyboard: each key is assigned a manual key relative to the
+    // playing window, which the arrow keys move.
     useEffect(() => {
         const held = heldKeysRef.current;
 
@@ -75,15 +82,15 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
             if (e.metaKey || e.ctrlKey || e.altKey) return;
             if ((e.target as HTMLElement).closest("input, select, textarea")) return;
 
-            if (e.code === "ArrowUp" || e.code === "ArrowDown") {
+            if (e.code in SHIFTS) {
                 e.preventDefault();
-                shiftOctave(e.code === "ArrowUp" ? 1 : -1);
+                shift(SHIFTS[e.code]);
                 return;
             }
 
             if (e.repeat || held.has(e.code)) return;
             const slot = mapping[e.code];
-            const key = slot ? resolveSlot(slot, octave, keyTones) : null;
+            const key = slot ? resolveSlot(slot, start) : null;
             const tone = key === null ? null : keyTones[key];
             if (!tone) return;
 
@@ -113,7 +120,19 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
             window.removeEventListener("keyup", handleKeyUp);
             window.removeEventListener("blur", releaseAll);
         };
-    }, [keyTones, octave, mapping, shiftOctave, press, release]);
+    }, [keyTones, start, mapping, shift, press, release]);
+
+    // Computer key label of every manual key in reach (only computed when shown)
+    const keyMappingLabels = useMemo(() => {
+        const labels = new Map<number, string>();
+        if (!showKeyMapping) return labels;
+
+        for (const [code, slot] of Object.entries(mapping)) {
+            const key = resolveSlot(slot, start);
+            if (key !== null) labels.set(key, labels.has(key) ? `${labels.get(key)} ${keyLabel(code)}` : keyLabel(code));
+        }
+        return labels;
+    }, [showKeyMapping, mapping, start, keyLabel]);
 
     const buttons = [];
 
@@ -142,6 +161,7 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
                     tone={tone}
                     selected={selectionMode && selectedKey === keyIndex}
                     showFrequency={showFrequencies}
+                    hotkey={keyMappingLabels.get(keyIndex)}
                     pressed={(!!tone && pressedFrequencies.has(tone.frequency)) || activeKeys?.has(keyIndex) || false}
                     onMouseDown={() => {
                         if (!tone) return;

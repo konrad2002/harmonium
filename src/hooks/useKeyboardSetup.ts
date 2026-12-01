@@ -1,14 +1,12 @@
 import {useSyncExternalStore} from "react";
 import {
-    MAX_OCTAVE,
-    MIN_OCTAVE,
+    clampStart,
     defaultSetup,
+    instrumentMapping,
     parseStoredSetup,
-    pianoMapping,
     type KeySlot,
     type KeyboardSetup,
 } from "../core/data/KeyboardMapping.ts";
-import type {KeyColour} from "../core/data/RegisterConfiguration.ts";
 
 const STORAGE_KEY = "harmonium.keyboardSetup";
 
@@ -45,9 +43,10 @@ const getSetup = () => setup;
 export {getSetup as getKeyboardSetup, update as setKeyboardSetup};
 
 const actions = {
-    shiftOctave(delta: number) {
-        const octave = Math.min(Math.max(setup.octave + delta, MIN_OCTAVE), MAX_OCTAVE);
-        if (octave !== setup.octave) update({...setup, octave});
+    // Moves the playing window by `delta` manual columns (12 = one octave)
+    shift(delta: number) {
+        const start = clampStart(setup.start + delta);
+        if (start !== setup.start) update({...setup, start});
     },
     assign(code: string, slot: KeySlot) {
         update({...setup, mapping: {...setup.mapping, [code]: slot}});
@@ -57,12 +56,12 @@ const actions = {
         delete mapping[code];
         update({...setup, mapping});
     },
-    resetLayout(colour: KeyColour) {
-        update({...setup, mapping: pianoMapping(colour)});
+    resetLayout() {
+        update({...setup, mapping: instrumentMapping()});
     },
 };
 
-/** Octave and key assignment for playing the manual with the computer keyboard. */
+/** Playing window and key assignment for playing the manual with the computer keyboard. */
 export function useKeyboardSetup() {
     return {...useSyncExternalStore(subscribe, getSetup), ...actions};
 }

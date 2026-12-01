@@ -113,6 +113,11 @@ export function formatToneNameWithOctave(name: string, octaves: number): string 
     return octaves > 0 ? name + "'".repeat(octaves) : name;
 }
 
+/** Tone name without the octave marks (') that formatToneNameWithOctave adds. */
+export function baseToneName(name: string): string {
+    return name.replace(/'+$/, "");
+}
+
 /**
  * Resolves the tone played by the `positionInColour`-th key of a colour when `register` is
  * active, wrapping around the register's tone list and shifting up by whole octaves each time it
