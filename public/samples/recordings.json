@@ -1,0 +1,11 @@
+{
+  "crossfade": 0.05,
+  "recordings": [
+    {
+      "file": "sample2.wav",
+      "frequency": 213.43,
+      "loop": {"start": 0.244, "end": 2.034},
+      "release": 2.034
+    }
+  ]
+}

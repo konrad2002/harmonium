@@ -1,4 +1,4 @@
-export const ENGINE_IDS = ["synth", "sample"] as const;
+export const ENGINE_IDS = ["synth", "sample", "recording"] as const;
 export type EngineId = typeof ENGINE_IDS[number];
 
 export type EngineStatus =

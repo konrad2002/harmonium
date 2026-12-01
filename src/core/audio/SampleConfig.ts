@@ -30,6 +30,12 @@ function requireTime(value: unknown, name: string): number {
     return value;
 }
 
+/** Resolves a file name from a config relative to the config's own URL, unless it is absolute. */
+export function resolveFileUrl(file: string, configUrl: string): string {
+    const isAbsolute = file.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(file);
+    return isAbsolute ? file : configUrl.slice(0, configUrl.lastIndexOf("/") + 1) + file;
+}
+
 /** Validates the parsed JSON and resolves the file name relative to the config's own URL. */
 export function parseSampleConfig(raw: unknown, configUrl: string): SampleConfig {
     if (typeof raw !== "object" || raw === null) {
@@ -50,8 +56,7 @@ export function parseSampleConfig(raw: unknown, configUrl: string): SampleConfig
         throw new Error('"hold.end" must be after "hold.start"');
     }
 
-    const isAbsolute = file.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(file);
-    const url = isAbsolute ? file : configUrl.slice(0, configUrl.lastIndexOf("/") + 1) + file;
+    const url = resolveFileUrl(file, configUrl);
 
     return {url, frequency: requirePositiveNumber(frequency, "frequency"), holdStart, holdEnd};
 }

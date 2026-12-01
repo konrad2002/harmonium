@@ -1,10 +1,12 @@
 import type {EngineId, EngineStatus, ToneEngine} from "./ToneEngine.ts";
 import {SynthEngine} from "./SynthEngine.ts";
 import {SampleEngine} from "./SampleEngine.ts";
+import {RecordingEngine} from "./RecordingEngine.ts";
 
 export const ENGINE_OPTIONS: {id: EngineId; label: string}[] = [
     {id: "synth", label: "Synthesizer"},
     {id: "sample", label: "Recorded sample"},
+    {id: "recording", label: "Harmonium recordings"},
 ];
 
 const STORAGE_KEY = "harmonium.soundEngine";
@@ -12,6 +14,7 @@ const STORAGE_KEY = "harmonium.soundEngine";
 const engines: Record<EngineId, ToneEngine> = {
     synth: new SynthEngine(),
     sample: new SampleEngine(),
+    recording: new RecordingEngine(),
 };
 
 export interface SoundState {

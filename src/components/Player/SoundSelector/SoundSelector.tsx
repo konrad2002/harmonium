@@ -2,7 +2,7 @@ import style from "./SoundSelector.module.scss";
 import {ENGINE_OPTIONS} from "../../../core/audio/soundEngines.ts";
 import type {EngineId} from "../../../core/audio/ToneEngine.ts";
 import {useSoundEngine} from "../../../hooks/useSoundEngine.ts";
-import {useI18n} from "../../../i18n.tsx";
+import {useI18n, type TranslationKey} from "../../../i18n.tsx";
 
 export default function SoundSelector() {
     const {engineId, status, selectEngine} = useSoundEngine();
@@ -18,7 +18,7 @@ export default function SoundSelector() {
             >
                 {ENGINE_OPTIONS.map(option => (
                     <option key={option.id} value={option.id}>
-                        {option.id === "synth" ? t("sound.synth") : t("sound.sample")}
+                        {t(`sound.${option.id}` as TranslationKey)}
                     </option>
                 ))}
             </select>
