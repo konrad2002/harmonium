@@ -15,9 +15,11 @@ export interface Register {
     /**
      * Ordered tone names (matching the "name" column of the tones CSV) played by this colour's
      * keys, for one octave, when this register is active. The k-th key of this colour plays
-     * tones[k % tones.length], shifted up by Math.floor(k / tones.length) octaves.
+     * tones[(k + first_tone) % tones.length], shifted up by
+     * Math.floor((k + first_tone) / tones.length) octaves (see resolveRegisterTone).
      */
     tones: string[];
+    // Index of the tone played by the first (lowest) key of this colour
     first_tone: number;
 }
 
@@ -119,29 +121,56 @@ export function baseToneName(name: string): string {
 }
 
 /**
+ * Octaves to add to each tone of a register (its base cents lie in 0 to 1200) so that the tone list
+ * rises in pitch through one octave instead of jumping: every tone goes to its lowest octave that
+ * is at most MAX_DESCENT below the tone before it, the first tone relative to c. E.g. c-1 at
+ * 1178.4 cents becomes -21.6, hisis-4 at 51.6 after his-4 at 1137.6 becomes 1251.6, and as° (792)
+ * stays just below gis° (816). Null when a tone name isn't found in `toneIndex`.
+ */
+// Largest step down the tone list may take (enharmonic pairs like gis°/as° are a little apart)
+const MAX_DESCENT = 300;
+
+function registerOctaveOffsets(register: Register, toneIndex: Map<string, HarmoniumTone>): number[] | null {
+    const offsets: number[] = [];
+    let previous = 0;
+
+    for (const name of register.tones) {
+        const tone = toneIndex.get(name);
+        if (!tone) return null;
+
+        const offset = Math.ceil((previous - MAX_DESCENT - tone.cent) / 1200);
+        offsets.push(offset);
+        previous = tone.cent + 1200 * offset;
+    }
+
+    return offsets;
+}
+
+/**
  * Resolves the tone played by the `positionInColour`-th key of a colour when `register` is
- * active, wrapping around the register's tone list and shifting up by whole octaves each time it
- * wraps. Returns null when there's no active register, it has no tones configured, or one of its
- * tone names isn't found in `toneIndex`.
+ * active. The first key plays tones[first_tone]; each further key plays the next tone, wrapping
+ * around the register's tone list and moving up an octave each time it wraps. Returns null when
+ * there's no active register, it has no tones configured, or one of its tone names isn't found in
+ * `toneIndex`.
  */
 export function resolveRegisterTone(
     register: Register | undefined,
     positionInColour: number,
-    toneIndex: Map<string, HarmoniumTone>,
-    colour?: KeyColour
+    toneIndex: Map<string, HarmoniumTone>
 ): HarmoniumTone | null {
     if (!register || register.tones.length === 0) return null;
 
+    const offsets = registerOctaveOffsets(register, toneIndex);
+    if (!offsets) return null;
+
     const toneCount = register.tones.length;
-    const octaves = Math.floor((positionInColour + register.first_tone) / toneCount);
-    const toneName = register.tones[(positionInColour - register.first_tone - 3 + toneCount) % toneCount];
+    const position = positionInColour + register.first_tone;
+    const index = position % toneCount;
+    // The octave of the tone name; the pitch may lie in the octave below or above (see above)
+    const octaves = Math.floor(position / toneCount);
 
-    const baseTone = toneIndex.get(toneName);
-    if (!baseTone) return null;
-
-    const shifted = shiftToneByOctaves(baseTone, octaves);
-    if (colour == "yellow")
-        console.log(`resolveRegisterTone: ${baseTone.name}\t->\t${shifted.name}\t(${baseTone.frequency.toFixed(2)} Hz\t->\t${shifted.frequency.toFixed(2)} Hz)\t${octaves}`);
+    const baseTone = toneIndex.get(register.tones[index])!;
+    const shifted = shiftToneByOctaves(baseTone, octaves + offsets[index]);
     return {...shifted, name: formatToneNameWithOctave(baseTone.name, octaves)};
 }
 

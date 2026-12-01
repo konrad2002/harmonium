@@ -42,7 +42,7 @@ export function useInstrumentTones(): InstrumentTones {
     const keyTones = useMemo(() => KEY_COLOURS.map((colour, key) => {
         const registerId = activeRegisters.get(colour);
         const register = registers.find(r => r.id === registerId);
-        return resolveRegisterTone(register, KEY_COLOUR_POSITIONS[key], toneIndex, colour);
+        return resolveRegisterTone(register, KEY_COLOUR_POSITIONS[key], toneIndex);
     }), [activeRegisters, registers, toneIndex]);
 
     const activeRegisterIds = useMemo(() => getActiveRegisterIds(), [getActiveRegisterIds]);

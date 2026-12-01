@@ -191,6 +191,27 @@ describe("resolveRegisterTone", () => {
         expect(resolved?.frequency).toBeCloseTo(tones[1].frequency * 4);
     });
 
+    it("starts at first_tone and moves up an octave where the tone list wraps", () => {
+        const register = makeRegister({tones: tones.map(t => t.name), first_tone: 6});
+
+        expect(resolveRegisterTone(register, 0, toneIndex)?.name).toBe("tone-6");
+        expect(resolveRegisterTone(register, 8, toneIndex)?.name).toBe("tone-14");
+        expect(resolveRegisterTone(register, 9, toneIndex)?.name).toBe("tone-0'");
+        expect(resolveRegisterTone(register, 9, toneIndex)?.cent).toBe(1200);
+    });
+
+    it("keeps the pitch running on where a tone lies across the octave boundary from its name", () => {
+        // As in the tones CSV: c-1 just below the next c, hisis just above it, as just below gis
+        const boundaryTones = [makeTone("c-1", 1178.4), makeTone("cis-1", 92.4), makeTone("gis", 816), makeTone("as", 792), makeTone("his", 1137.6), makeTone("hisis", 51.6)];
+        const index = buildToneIndex(boundaryTones);
+        const register = makeRegister({tones: boundaryTones.map(t => t.name)});
+        const expected = [-21.6, 92.4, 816, 792, 1137.6, 1251.6, 1178.4, 1292.4];
+
+        expected.forEach((cent, position) => expect(resolveRegisterTone(register, position, index)?.cent).toBeCloseTo(cent));
+        expect(resolveRegisterTone(register, 6, index)?.name).toBe("c-1'");
+        expect(resolveRegisterTone(register, 0, index)?.frequency).toBeCloseTo(boundaryTones[0].frequency / 2);
+    });
+
     it("never returns null for any position once a register has tones, across many octaves", () => {
         const register = makeRegister({tones: tones.map(t => t.name)});
         for (let position = 0; position < 243; position++) {
