@@ -18,6 +18,9 @@ import {useI18n} from "../../../i18n.tsx";
 
 const PIXELS_PER_SECOND = 120;
 
+// Playback speeds to choose from (1 = as written)
+const SPEEDS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+
 function formatTime(seconds: number): string {
     const minutes = Math.floor(seconds / 60);
     return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
@@ -40,7 +43,8 @@ export default function ComposeView() {
     const duration = useMemo(() => getCompositionDuration(notes), [notes]);
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    const player = useTimelinePlayer({notes, duration, pixelsPerSecond: PIXELS_PER_SECOND, scrollRef});
+    const [speed, setSpeed] = useState(1);
+    const player = useTimelinePlayer({notes, duration, pixelsPerSecond: PIXELS_PER_SECOND, scrollRef, speed});
     const {stop: stopPlayback} = player;
 
     const toggleEditMode = useCallback(() => {
@@ -244,6 +248,17 @@ export default function ComposeView() {
                     </button>
                 </div>
                 <div className={style.Time}>{formatTime(player.currentTime)} / {formatTime(duration)}</div>
+                <select
+                    className={style.Button}
+                    value={speed}
+                    onChange={(e) => setSpeed(Number(e.target.value))}
+                    aria-label={t("compose.speed")}
+                    title={t("compose.speed")}
+                >
+                    {SPEEDS.map(value => (
+                        <option key={value} value={value}>{t("compose.speedValue", {percent: Math.round(value * 100)})}</option>
+                    ))}
+                </select>
                 <VolumeControl/>
                 <SoundSelector/>
                 <div className={style.ButtonGroup}>

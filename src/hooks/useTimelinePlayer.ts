@@ -20,20 +20,26 @@ type Options = {
     // The vertically scrolling timeline. Time 0 is at the bottom, later time further up, so
     // playing scrolls the content downwards past the fixed playhead at the bottom edge.
     scrollRef: RefObject<HTMLDivElement | null>;
+    // Playback speed: 1 = as written, 0.5 = half as fast (default 1)
+    speed?: number;
 };
 
 /**
  * Plays a compose timeline: moves the scroll position with the clock and reports which keys
  * are currently under the playhead. While not playing, scrolling the timeline seeks.
  */
-export default function useTimelinePlayer({notes, duration, pixelsPerSecond, scrollRef}: Options) {
+export default function useTimelinePlayer({notes, duration, pixelsPerSecond, scrollRef, speed = 1}: Options) {
     const [state, setState] = useState<TimelinePlayerState>("stopped");
     const [activeNoteIds, setActiveNoteIds] = useState<ReadonlySet<string>>(NO_NOTES);
     // Rounded to tenths of a second so display updates don't re-render every frame
     const [displayTime, setDisplayTime] = useState(0);
 
+    // Time in the composition (seconds as written, independent of the speed)
     const timeRef = useRef(0);
-    const startedAtRef = useRef(0);
+    const speedRef = useRef(speed);
+    useEffect(() => {
+        speedRef.current = speed;
+    }, [speed]);
     const activeRef = useRef<ReadonlySet<string>>(NO_NOTES);
 
     const applyScroll = useCallback((time: number) => {
@@ -83,11 +89,15 @@ export default function useTimelinePlayer({notes, duration, pixelsPerSecond, scr
     useEffect(() => {
         if (state !== "playing") return;
 
-        startedAtRef.current = performance.now() - timeRef.current * 1000;
+        // Advance by the real time since the last frame times the speed, so that changing the
+        // speed (or seeking) while playing carries on from the current position
+        let last = performance.now();
         let frame = 0;
 
         const tick = () => {
-            const time = (performance.now() - startedAtRef.current) / 1000;
+            const now = performance.now();
+            const time = timeRef.current + ((now - last) / 1000) * speedRef.current;
+            last = now;
             if (time >= duration) {
                 stop();
                 return;
@@ -115,9 +125,7 @@ export default function useTimelinePlayer({notes, duration, pixelsPerSecond, scr
 
     // Jump to a time; playback continues from there if it is running
     const seek = useCallback((time: number) => {
-        const target = Math.min(Math.max(time, 0), duration);
-        setTime(target);
-        startedAtRef.current = performance.now() - target * 1000;
+        setTime(Math.min(Math.max(time, 0), duration));
     }, [duration, setTime]);
 
     return {state, activeKeys, activeNoteIds, currentTime: displayTime, play, pause, stop, seek, handleScroll};
