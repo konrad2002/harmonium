@@ -1,25 +1,19 @@
+@use "../../../styles/controls";
+
 .Controls {
+  @include controls.panel;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
-  padding: 6px 12px;
+  gap: 8px 28px;
+  padding: 8px 24px;
   margin-bottom: 8px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
 }
 
 .Button {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-fg);
-  padding: 3px 10px;
-  cursor: pointer;
+  @include controls.button;
 
-  &:hover,
   &[aria-pressed="true"] {
-    border-color: var(--color-accent);
+    @include controls.button-active;
   }
 }

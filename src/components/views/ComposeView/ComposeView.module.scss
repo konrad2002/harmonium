@@ -1,3 +1,5 @@
+@use "../../../styles/controls";
+
 .Fullscreen {
     position: fixed;
     inset: 0;
@@ -15,60 +17,43 @@
 }
 
 .Controls {
+    @include controls.panel;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 24px;
-    padding: 6px 12px;
+    gap: 8px 28px;
+    padding: 8px 24px;
     margin-bottom: 8px;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
 }
 
 .ButtonGroup {
     display: flex;
-    gap: 6px;
+    gap: 8px;
 }
 
 .Button {
-    background: none;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-    color: var(--color-fg);
-    padding: 3px 10px;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-accent);
-    }
-
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
+    @include controls.button;
 }
 
 select.Button {
-    background-color: var(--color-surface);
+    @include controls.select;
 }
 
 .ButtonActive {
-    border-color: var(--color-accent);
-    background-color: var(--color-accent);
-    color: var(--color-accent-fg);
+    @include controls.button-active;
 }
 
 .Hint {
     flex-basis: 100%;
-    font-size: 0.85rem;
-    color: var(--color-fg);
-    opacity: 0.8;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--color-muted);
 }
 
 .Time {
-    font-family: monospace;
-    font-size: 0.85rem;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
     color: var(--color-fg);
     white-space: nowrap;
 }

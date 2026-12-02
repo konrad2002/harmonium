@@ -1,0 +1,109 @@
+// Shared control styles in the Deutsches Museum look: square, italic Futura,
+// thin outlines and the red gradient for anything active.
+
+@keyframes underline-in {
+  from { background-size: 0 100%; }
+  to { background-size: 100% 100%; }
+}
+
+// Underline that draws in from the left on hover, like the museum's text links
+@mixin link-underline {
+  background-image: linear-gradient(180deg, transparent 92%, currentColor 0);
+  background-repeat: no-repeat;
+  background-size: 0 100%;
+  transition: background-size 0.4s ease;
+
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 100%;
+  }
+}
+
+@mixin button {
+  padding: 4px 14px;
+  background: transparent;
+  border: 1px solid var(--color-fg);
+  border-radius: 0;
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  // Light hover: outline and text turn red
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// Selected / pressed state: solid red gradient
+@mixin button-active {
+  border-color: var(--color-accent);
+  background: var(--dm-red-gradient);
+  color: var(--color-accent-fg);
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: var(--color-accent-fg);
+  }
+}
+
+@mixin select {
+  appearance: none;
+  padding: 4px 30px 4px 10px;
+  background-color: var(--color-bg);
+  // Chevron drawn with two gradients so it follows the text colour of the theme
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-fg) 50%),
+    linear-gradient(135deg, var(--color-fg) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 55%,
+    calc(100% - 10px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--color-fg);
+  border-radius: 0;
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.3;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+}
+
+// Grey band that holds a row of controls
+@mixin panel {
+  background-color: var(--color-surface);
+  border: none;
+  border-radius: 0;
+}
+
+// Small label above or beside a control
+@mixin label {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-fg);
+}
