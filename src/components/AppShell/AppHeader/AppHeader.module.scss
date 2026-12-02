@@ -1,16 +1,34 @@
+@use "../../../styles/controls";
+
 .AppHeader {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  gap: 16px;
+  padding: 14px 24px 10px;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-line);
+
+  // Thin red band along the top edge, the museum's signal colour
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--dm-red-gradient);
+  }
 }
 
 .Title {
   margin: 0;
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.85rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.3px;
   color: var(--color-fg);
 }
 
@@ -25,27 +43,14 @@
 .LanguageSelector {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--color-fg);
-}
+  gap: 8px;
+  @include controls.label;
 
-.LanguageSelector select {
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-fg);
-  background-color: var(--color-surface);
-  padding: 6px;
+  select {
+    @include controls.select;
+  }
 }
 
 .ThemeToggle {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-fg);
-  padding: 6px 12px;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--color-accent);
-  }
+  @include controls.button;
 }

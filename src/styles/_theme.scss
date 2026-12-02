@@ -1,12 +1,28 @@
 // Shared theme variables (CSS custom properties), so themes can be switched at
 // runtime via a `data-theme` attribute without recompiling Sass.
+//
+// The look follows the Deutsches Museum corporate design: black type on white,
+// Futura (Jost as open fallback) with italic headings, light grey panels,
+// square corners and the signal red as the only accent.
 :root {
+  --font-family: "Futura PT", Futura, "Jost", "Century Gothic", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  // Deutsches Museum palette
+  --dm-red: #ff0336;
+  --dm-red-light: #fe0032;
+  --dm-red-dark: #ec0000;
+  --dm-red-gradient: linear-gradient(225deg, var(--dm-red-light) 0%, var(--dm-red-dark) 100%);
+
   --color-bg: #000000;
-  --color-fg: #cccccc;
-  --color-surface: #1a202c;
+  --color-fg: #ffffff;
+  --color-muted: #a6a6a6;
+  --color-surface: #161616;
+  --color-surface-strong: #262626;
   --color-border: #000000;
-  --color-accent: #6b8fe0;
+  --color-line: #4d4d4d;
+  --color-accent: var(--dm-red);
   --color-accent-fg: #ffffff;
+  --color-error: #ff4d6d;
 
   --key-white-bg: #ffffff;
   --key-white-fg: #000000;
@@ -32,12 +48,16 @@
 }
 
 [data-theme="light"] {
-  --color-bg: #f5f5f5;
-  --color-fg: #111111;
-  --color-surface: #d9d9d9;
+  --color-bg: #ffffff;
+  --color-fg: #000000;
+  --color-muted: #6b6b6b;
+  --color-surface: #f6f6f6;
+  --color-surface-strong: #d9d9d9;
   --color-border: #333333;
-  --color-accent: #3a5cb8;
+  --color-line: #c7c7c7;
+  --color-accent: var(--dm-red);
   --color-accent-fg: #ffffff;
+  --color-error: #b30024;
 
   --key-white-bg: #ffffff;
   --key-white-fg: #000000;
