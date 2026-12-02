@@ -1,6 +1,12 @@
 import styles from './ManualKey.module.scss';
 import type {HarmoniumTone} from "../../../core/model/HarmoniumTone.ts";
 import type {MouseEventHandler, TouchEventHandler} from "react";
+import type {KeyLabelMode} from "../../../hooks/useKeyLabelMode.ts";
+
+function keyLabel(tone: HarmoniumTone, mode: KeyLabelMode): string {
+  if (mode === "none") return "";
+  return mode === "toneFrequency" ? `${tone.name} (${tone.frequency.toFixed(2)} Hz)` : tone.name;
+}
 
 type ManualKeyProps = {
   keyColor: "red" | "blue" | "white" | "yellow";
@@ -9,8 +15,8 @@ type ManualKeyProps = {
   pressed?: boolean;
   // Marked as the key chosen for editing
   selected?: boolean;
-  // Append the frequency to the tone name in the label (default true)
-  showFrequency?: boolean;
+  // What the label shows (default: tone and frequency)
+  label?: KeyLabelMode;
   // Computer key(s) that play this key, shown at its bottom
   hotkey?: string;
   onMouseDown?: MouseEventHandler<HTMLDivElement>;
@@ -21,7 +27,7 @@ type ManualKeyProps = {
   onTouchCancel?: TouchEventHandler<HTMLDivElement>;
 };
 
-export default function ManualKey({keyColor, tone, pressed, selected, showFrequency = true, hotkey, onMouseDown, onMouseUp, onMouseLeave, onTouchStart, onTouchEnd, onTouchCancel} : ManualKeyProps) {
+export default function ManualKey({keyColor, tone, pressed, selected, label = "toneFrequency", hotkey, onMouseDown, onMouseUp, onMouseLeave, onTouchStart, onTouchEnd, onTouchCancel} : ManualKeyProps) {
 
   const colors = {
     red: "var(--manual-key-red)",
@@ -45,7 +51,7 @@ export default function ManualKey({keyColor, tone, pressed, selected, showFreque
         onTouchCancel={assigned ? onTouchCancel : undefined}
       >
         <span className={styles.ManualKeyText}>
-          {assigned ? (showFrequency ? `${tone.name} (${tone.frequency.toFixed(2)} Hz)` : tone.name) : ""}
+          {assigned ? keyLabel(tone, label) : ""}
         </span>
         {hotkey && <span className={styles.ManualKeyHotkey}>{hotkey}</span>}
       </div>

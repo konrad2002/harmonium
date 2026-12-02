@@ -1,27 +1,24 @@
-import {useCallback, useMemo, useRef, useState} from "react";
+import {useCallback, useState} from "react";
 import style from "./PlayView.module.scss";
 import Manual from "../../ManualView/Manual/Manual.tsx";
 import KeyboardSetup from "../../ManualView/KeyboardSetup/KeyboardSetup.tsx";
-import PlayerControls from "../../Player/PlayerControls/PlayerControls.tsx";
 import VolumeControl from "../../Player/VolumeControl/VolumeControl.tsx";
 import SoundSelector from "../../Player/SoundSelector/SoundSelector.tsx";
+import selectorStyle from "../../Player/SoundSelector/SoundSelector.module.scss";
 import {useInstrumentTones} from "../../../hooks/useInstrumentTones.ts";
-import {useComposition} from "../../../hooks/useComposition.ts";
 import {useKeyboardSetup} from "../../../hooks/useKeyboardSetup.ts";
-import useTimelinePlayer from "../../../hooks/useTimelinePlayer.ts";
-import useKeySounding from "../../../hooks/useKeySounding.ts";
-import {getCompositionDuration} from "../../../core/helper/ComposeTimelineHelper.ts";
+import {KEY_LABEL_MODES, useKeyLabelMode, type KeyLabelMode} from "../../../hooks/useKeyLabelMode.ts";
 import {slotForKey} from "../../../core/data/KeyboardMapping.ts";
 import {useColumnName} from "../../../hooks/useColumnName.ts";
-import {useI18n} from "../../../i18n.tsx";
+import {useI18n, type TranslationKey} from "../../../i18n.tsx";
 
-/** Plays the composition made in the Compose view, with the sounding keys lit up. */
+/** Play the manual live: with the mouse, the computer keyboard or a MIDI device. */
 export default function PlayView() {
     const {t} = useI18n();
     const instrument = useInstrumentTones();
-    const [notes] = useComposition();
     const {start, assign} = useKeyboardSetup();
     const columnName = useColumnName();
+    const [keyLabels, setKeyLabels] = useKeyLabelMode();
 
     // Keyboard setup: choosing a computer key, then a manual key, assigns it
     const [setupOpen, setSetupOpen] = useState(false);
@@ -52,31 +49,22 @@ export default function PlayView() {
         changeAssigning(null);
     }, [changeAssigning]);
 
-    const duration = useMemo(() => getCompositionDuration(notes), [notes]);
-    // There is no timeline to scroll here; the player only keeps the time
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const player = useTimelinePlayer({notes, duration, pixelsPerSecond: 1, scrollRef});
-
-    useKeySounding(notes, player.activeNoteIds, instrument.keyTones);
-
     return (
         <>
             <div className={style.Controls}>
-                <PlayerControls
-                    state={player.state}
-                    currentTime={player.currentTime}
-                    duration={duration}
-                    onPlay={player.play}
-                    onPause={player.pause}
-                    onStop={player.stop}
-                    onSeek={player.seek}
-                />
                 <VolumeControl/>
                 <SoundSelector/>
+                <div className={selectorStyle.SoundSelector}>
+                    <label htmlFor="key-labels">{t("keyLabels.label")}</label>
+                    <select id="key-labels" value={keyLabels} onChange={(e) => setKeyLabels(e.target.value as KeyLabelMode)}>
+                        {KEY_LABEL_MODES.map(mode => (
+                            <option key={mode} value={mode}>{t(`keyLabels.${mode}` as TranslationKey)}</option>
+                        ))}
+                    </select>
+                </div>
                 <button type="button" className={style.Button} onClick={toggleSetup} aria-pressed={setupOpen}>
                     {t("keyboard.setup")}
                 </button>
-                {duration <= 0 && <div className={style.Hint}>{t("play.empty")}</div>}
             </div>
             {setupOpen && (
                 <KeyboardSetup
@@ -89,11 +77,11 @@ export default function PlayView() {
             <Manual
                 layout="original"
                 instrument={instrument}
-                activeKeys={player.activeKeys}
                 selectionMode={assigningCode !== null}
                 onSelectKey={assignKey}
                 showVolume={false}
                 showKeyMapping={setupOpen}
+                keyLabels={keyLabels}
             />
         </>
     );

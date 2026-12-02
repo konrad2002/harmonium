@@ -1,5 +1,6 @@
 import type {ComposeNote} from "../model/ComposeNote.ts";
 import {parseMidiFile, writeMidiFile, type MidiEvent, type MidiMessage} from "./MidiFile.ts";
+import {BASE_FREQUENCY} from "../data/Tuning.ts";
 
 /*
  * ReinharMIDIum encoding (see docs/reinharmidium_midi_data_format_specification.md): every sounding
@@ -13,9 +14,10 @@ export const TICKS_PER_QUARTER = 480;
 export const MICROSECONDS_PER_QUARTER = 500000;
 export const TICKS_PER_SECOND = 960;
 
-// MIDI note of a tone with 0 cents (the lowest "c°"). The keys span almost 6 octaves, so the
-// spec's middle C (60) as reference would push the highest keys beyond MIDI note 127.
-export const REFERENCE_NOTE = 36;
+// MIDI pitch (a note number with a fraction; A4 = 69 = 440 Hz) at which a tone with 0 cents (the
+// lowest "c°") sounds, about 23.85 (C1, 15 cents flat). Files carry the instrument's real pitch,
+// so they sound in other software as they do in the app.
+export const REFERENCE_PITCH = 69 + 12 * Math.log2(BASE_FREQUENCY / 440);
 
 export const PITCH_BEND_RANGE_CENTS = 200;
 export const PITCH_BEND_CENTER = 8192;
@@ -41,8 +43,14 @@ export function pitchBendCents(value: number): number {
 
 /** Nearest 12-TET note for a pitch given in cents above the reference tone, and the remaining bend. */
 export function centsToNote(cents: number): {note: number; bendCents: number} {
-    const note = REFERENCE_NOTE + Math.round(cents / 100);
-    return {note, bendCents: cents - (note - REFERENCE_NOTE) * 100};
+    const pitch = REFERENCE_PITCH * 100 + cents;
+    const note = Math.round(pitch / 100);
+    return {note, bendCents: pitch - note * 100};
+}
+
+/** Pitch in cents above the reference tone of a MIDI note bent by `bendCents`. */
+export function noteToCents(note: number, bendCents: number): number {
+    return note * 100 + bendCents - REFERENCE_PITCH * 100;
 }
 
 // Same tick: notes end first (freeing their channel), then pitch bends, then notes start.
@@ -226,7 +234,7 @@ export function importComposition(bytes: Uint8Array, keyCents: (number | null)[]
         if (message.kind === "pitchBend") {
             bends[message.channel] = message.value;
         } else if (message.kind === "noteOn") {
-            const cents = (message.note - REFERENCE_NOTE) * 100 + pitchBendCents(bends[message.channel]);
+            const cents = noteToCents(message.note, pitchBendCents(bends[message.channel]));
             const id = message.channel * 128 + message.note;
             open.set(id, [...(open.get(id) ?? []), {startTick: tick, cents}]);
         } else if (message.kind === "noteOff") {

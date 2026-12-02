@@ -2,7 +2,7 @@ import {useCallback, useEffect, useState} from "react";
 
 const SYMBOLS: Record<string, string> = {
     Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Semicolon: ";", Quote: "'",
-    Backslash: "\\", Comma: ",", Period: ".", Slash: "/", Backquote: "`", IntlBackslash: "<", Space: "␣",
+    Backslash: "\\", Comma: ",", Period: ".", Slash: "/", Backquote: "`", IntlBackslash: "<", Space: "␣", Enter: "↵",
 };
 
 /** Label of a key code on a US keyboard. */

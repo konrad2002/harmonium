@@ -13,6 +13,7 @@ import {DEFAULT_NOTE_DURATION, getCompositionDuration} from "../../../core/helpe
 import {downloadFile} from "../../../core/helper/DownloadHelper.ts";
 import {transposeNotes} from "../../../core/helper/TransposeHelper.ts";
 import {exportComposition, importComposition} from "../../../core/midi/ReinharmidiumMidi.ts";
+import {useMidiExamples} from "../../../hooks/useMidiExamples.ts";
 import {useI18n} from "../../../i18n.tsx";
 
 const PIXELS_PER_SECOND = 120;
@@ -160,19 +161,15 @@ export default function ComposeView() {
             : t("compose.exportedWithSkipped", {count: result.exported, skipped}));
     }, [notes, keyCents, t]);
 
-    const importMidi = useCallback(async (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        // Allow choosing the same file again
-        e.target.value = "";
-        if (!file) return;
-
+    // Replaces the composition with a MIDI file (chosen by the user or one of the examples)
+    const loadMidi = useCallback(async (readBytes: () => Promise<ArrayBuffer>) => {
         if (!keyCents.some(cents => cents !== null)) {
             setMessage(t("compose.tonesNotLoaded"));
             return;
         }
 
         try {
-            const result = importComposition(new Uint8Array(await file.arrayBuffer()), keyCents);
+            const result = importComposition(new Uint8Array(await readBytes()), keyCents);
 
             if (notes.length > 0 && !window.confirm(t("compose.importConfirm"))) return;
 
@@ -187,6 +184,28 @@ export default function ComposeView() {
             setMessage(t("compose.importFailed", {message: error instanceof Error ? error.message : String(error)}));
         }
     }, [keyCents, notes.length, setNotes, stopPlayback, t]);
+
+    const importMidi = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        // Allow choosing the same file again
+        e.target.value = "";
+        if (file) void loadMidi(() => file.arrayBuffer());
+    }, [loadMidi]);
+
+    const examples = useMidiExamples();
+
+    const loadExample = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
+        const example = examples[Number(e.target.value)];
+        // Back to the placeholder, so the same example can be chosen again
+        e.target.value = "";
+        if (!example) return;
+
+        void loadMidi(async () => {
+            const response = await fetch(example.url);
+            if (!response.ok) throw new Error(t("compose.exampleMissing", {title: example.title}));
+            return response.arrayBuffer();
+        });
+    }, [examples, loadMidi, t]);
 
     const isPlaying = player.state === "playing";
 
@@ -236,6 +255,19 @@ export default function ComposeView() {
                     </button>
                 </div>
                 <div className={style.ButtonGroup}>
+                    <select
+                        className={style.Button}
+                        value=""
+                        onChange={loadExample}
+                        disabled={examples.length === 0}
+                        aria-label={t("compose.examples")}
+                        title={examples.length === 0 ? t("compose.noExamples") : t("compose.examples")}
+                    >
+                        <option value="" disabled>{t("compose.examples")}</option>
+                        {examples.map((example, index) => (
+                            <option key={example.url} value={index}>{example.title}</option>
+                        ))}
+                    </select>
                     <button type="button" className={style.Button} onClick={() => fileInputRef.current?.click()}>
                         {t("compose.import")}
                     </button>
@@ -277,7 +309,7 @@ export default function ComposeView() {
                 onSelectKey={setSelectedKey}
                 showVolume={false}
                 showRegisters={false}
-                showFrequencies={false}
+                keyLabels="tone"
                 fill={fullscreen}
                 topSlot={
                     <ComposeTimeline

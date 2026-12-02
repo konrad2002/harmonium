@@ -62,6 +62,7 @@ describe("instrumentMapping", () => {
         expect(mapping.KeyZ).toEqual({column: 0, row: 3});
         expect(mapping.KeyS).toEqual({column: 1, row: 2});
         expect(mapping.Equal).toEqual({column: 11, row: 0});
+        expect(mapping.Enter).toEqual({column: 12, row: 2});
     });
 
     it("plays every key of an octave once, except the lowest key of the 5-key columns", () => {

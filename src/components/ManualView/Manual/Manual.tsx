@@ -9,6 +9,10 @@ import {KEY_COLOURS} from "../../../core/data/ManualLayout.ts";
 import {resolveSlot} from "../../../core/data/KeyboardMapping.ts";
 import {useKeyboardSetup} from "../../../hooks/useKeyboardSetup.ts";
 import {useKeyLabels} from "../../../hooks/useKeyLabels.ts";
+import type {KeyLabelMode} from "../../../hooks/useKeyLabelMode.ts";
+import {useMidiInput, useMidiMessages} from "../../../hooks/useMidiInput.ts";
+import {midiNoteKey, type MidiInputMessage} from "../../../core/midi/MidiInput.ts";
+import {PITCH_BEND_CENTER, pitchBendCents} from "../../../core/midi/ReinharmidiumMidi.ts";
 import Keyboard from "../../KeyboardView/Keyboard/Keyboard.tsx";
 import {useI18n} from "../../../i18n.tsx";
 
@@ -31,8 +35,8 @@ type ManualProps = {
     showVolume?: boolean;
     // Show the register selector above the keys (default true)
     showRegisters?: boolean;
-    // Show the frequency next to the tone name on the keys (default true)
-    showFrequencies?: boolean;
+    // What the keys show (default: tone and frequency)
+    keyLabels?: KeyLabelMode;
     // Fill the height of a flex column parent: the topSlot gets 60% and the keys 40% of the space
     // left over by the piano reference. The topSlot has to take part in that flex layout.
     fill?: boolean;
@@ -44,7 +48,7 @@ type ManualProps = {
 const SHIFTS: Record<string, number> = {ArrowUp: 12, ArrowDown: -12, ArrowRight: 1, ArrowLeft: -1};
 
 
-export default function Manual({layout, instrument, activeKeys, selectionMode = false, selectedKey = null, onSelectKey, topSlot, onKeyDown, onKeyUp, showVolume = true, showRegisters = true, showFrequencies = true, fill = false, showKeyMapping = false}: ManualProps) {
+export default function Manual({layout, instrument, activeKeys, selectionMode = false, selectedKey = null, onSelectKey, topSlot, onKeyDown, onKeyUp, showVolume = true, showRegisters = true, keyLabels = "toneFrequency", fill = false, showKeyMapping = false}: ManualProps) {
     const {registers, activeRegisterIds, toggleRegister, keyTones} = instrument;
     const {t} = useI18n();
 
@@ -88,9 +92,13 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
                 return;
             }
 
-            if (e.repeat || held.has(e.code)) return;
             const slot = mapping[e.code];
-            const key = slot ? resolveSlot(slot, start) : null;
+            if (!slot) return;
+            // Keeps assigned keys like Enter from also clicking the focused button (repeats too)
+            e.preventDefault();
+
+            if (e.repeat || held.has(e.code)) return;
+            const key = resolveSlot(slot, start);
             const tone = key === null ? null : keyTones[key];
             if (!tone) return;
 
@@ -121,6 +129,52 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
             window.removeEventListener("blur", releaseAll);
         };
     }, [keyTones, start, mapping, shift, press, release]);
+
+    // Play the manual from MIDI devices (see MidiInput). Pitch bends are kept per channel and
+    // apply to the notes that start on that channel afterwards.
+    const {mode: midiMode} = useMidiInput();
+    const midiBendsRef = useRef<number[]>(Array(16).fill(PITCH_BEND_CENTER));
+    // Held MIDI notes (channel * 128 + note) and the frequency they sound
+    const midiHeldRef = useRef(new Map<number, number>());
+
+    const handleMidiMessage = useCallback((message: MidiInputMessage) => {
+        const held = midiHeldRef.current;
+        if (message.kind === "pitchBend") {
+            midiBendsRef.current[message.channel] = message.value;
+            return;
+        }
+
+        const id = message.channel * 128 + message.note;
+        if (message.kind === "noteOff") {
+            const frequency = held.get(id);
+            if (frequency === undefined) return;
+            held.delete(id);
+            release(frequency);
+            return;
+        }
+
+        if (held.has(id)) return;
+        const key = midiNoteKey(midiMode, message.note, pitchBendCents(midiBendsRef.current[message.channel]), keyTones);
+        const tone = key === null ? null : keyTones[key];
+        if (!tone) return;
+
+        held.set(id, tone.frequency);
+        press(tone.frequency);
+    }, [midiMode, keyTones, press, release]);
+    useMidiMessages(handleMidiMessage);
+
+    // Notes still held when the mode changes or the manual goes away would never get their note off
+    const releaseRef = useRef(release);
+    useEffect(() => {
+        releaseRef.current = release;
+    }, [release]);
+    useEffect(() => {
+        const held = midiHeldRef.current;
+        return () => {
+            for (const frequency of held.values()) releaseRef.current(frequency);
+            held.clear();
+        };
+    }, [midiMode]);
 
     // Computer key label of every manual key in reach (only computed when shown)
     const keyMappingLabels = useMemo(() => {
@@ -160,7 +214,7 @@ export default function Manual({layout, instrument, activeKeys, selectionMode = 
                     keyColor={colour}
                     tone={tone}
                     selected={selectionMode && selectedKey === keyIndex}
-                    showFrequency={showFrequencies}
+                    label={keyLabels}
                     hotkey={keyMappingLabels.get(keyIndex)}
                     pressed={(!!tone && pressedFrequencies.has(tone.frequency)) || activeKeys?.has(keyIndex) || false}
                     onMouseDown={() => {

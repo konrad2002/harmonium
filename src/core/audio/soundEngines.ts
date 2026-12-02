@@ -4,12 +4,14 @@ import {SampleEngine} from "./SampleEngine.ts";
 import {RecordingEngine} from "./RecordingEngine.ts";
 
 export const ENGINE_OPTIONS: {id: EngineId; label: string}[] = [
+    {id: "recording", label: "Harmonium recordings"},
     {id: "synth", label: "Synthesizer"},
     {id: "sample", label: "Recorded sample"},
-    {id: "recording", label: "Harmonium recordings"},
 ];
 
 const STORAGE_KEY = "harmonium.soundEngine";
+// The harmonium recordings sound closest to the instrument
+const DEFAULT_ENGINE: EngineId = "recording";
 
 const engines: Record<EngineId, ToneEngine> = {
     synth: new SynthEngine(),
@@ -33,7 +35,7 @@ function loadStoredEngine(): EngineId {
     } catch {
         // Storage can be unavailable (private mode); fall back to the default
     }
-    return "synth";
+    return DEFAULT_ENGINE;
 }
 
 let state: SoundState = {engineId: loadStoredEngine(), status: {state: "loading"}};

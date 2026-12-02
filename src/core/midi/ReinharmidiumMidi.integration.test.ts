@@ -5,10 +5,11 @@ import {parseCSV} from "../helper/CsvHelper.ts";
 import {buildToneIndex, resolveRegisterTone, type Register} from "../data/RegisterConfiguration.ts";
 import {KEY_COLOURS, KEY_COLOUR_POSITIONS} from "../data/ManualLayout.ts";
 import {EXAMPLE_COMPOSITION} from "../data/ExampleComposition.ts";
+import {BASE_FREQUENCY} from "../data/Tuning.ts";
 import {centsToNote, exportComposition, importComposition} from "./ReinharmidiumMidi.ts";
 
 // The real tuning and registers of the app, with the registers that are active by default
-const toneIndex = buildToneIndex(parseCSV(tonesCsv, 42.8));
+const toneIndex = buildToneIndex(parseCSV(tonesCsv, BASE_FREQUENCY));
 const registers = JSON.parse(registersJson) as Register[];
 
 function keyCentsFor(active: (register: Register) => boolean): (number | null)[] {

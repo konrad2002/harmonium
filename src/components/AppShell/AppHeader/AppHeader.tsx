@@ -1,6 +1,7 @@
 import style from "./AppHeader.module.scss";
 import useTheme from "../../../hooks/useTheme.ts";
 import ProjectFileControls from "../ProjectFileControls/ProjectFileControls.tsx";
+import SettingsMenu from "../SettingsMenu/SettingsMenu.tsx";
 import {useI18n} from "../../../i18n.tsx";
 
 export default function AppHeader() {
@@ -31,6 +32,7 @@ export default function AppHeader() {
                 >
                     {theme === "dark" ? t("theme.light") : t("theme.dark")}
                 </button>
+                <SettingsMenu/>
             </div>
         </header>
     );

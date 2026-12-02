@@ -9,8 +9,8 @@ import {
     type Register,
 } from "../core/data/RegisterConfiguration.ts";
 import {KEY_COLOURS, KEY_COLOUR_POSITIONS} from "../core/data/ManualLayout.ts";
+import {BASE_FREQUENCY} from "../core/data/Tuning.ts";
 
-const BASE_FREQUENCY = 42.8;
 
 export interface InstrumentTones {
     // All tones of the tuning (raw, without register mapping)

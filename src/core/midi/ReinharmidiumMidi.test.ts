@@ -5,14 +5,20 @@ import {
     exportComposition,
     findNearestKey,
     importComposition,
+    noteToCents,
     pitchBendCents,
     pitchBendValue,
-    REFERENCE_NOTE,
+    REFERENCE_PITCH,
 } from "./ReinharmidiumMidi.ts";
+import {BASE_FREQUENCY} from "../data/Tuning.ts";
 import {parseMidiFile, writeMidiFile, type MidiEvent} from "./MidiFile.ts";
 
 // Pitch in cents of a few keys: c°, c+1, e-1, e°, c° two octaves up, des+1, his-2 (a high one)
 const KEY_CENTS: (number | null)[] = [0, 21.6, 386.4, 408, 2400, 111.6, null, 1180.8];
+
+// The MIDI notes nearest to c° and to e (e° is 408 cents)
+const C_NOTE = centsToNote(0).note;
+const E_NOTE = centsToNote(408).note;
 
 function note(id: string, key: number, start: number, duration: number): ComposeNote {
     return {id, key, start, duration};
@@ -40,16 +46,33 @@ describe("pitch bend", () => {
 });
 
 describe("centsToNote", () => {
-    it("uses the nearest semitone as base note and the rest as bend", () => {
-        expect(centsToNote(0)).toEqual({note: REFERENCE_NOTE, bendCents: 0});
+    it("gives the note and bend of the real pitch of a tone", () => {
+        // c° sounds at the base frequency
+        const c = centsToNote(0);
+        expect(440 * 2 ** ((c.note + c.bendCents / 100 - 69) / 12)).toBeCloseTo(BASE_FREQUENCY, 6);
+        expect(REFERENCE_PITCH).toBeCloseTo(23.847, 3);
+        expect(c).toEqual({note: 24, bendCents: expect.closeTo(-15.29, 2)});
 
         const e = centsToNote(386.4);
-        expect(e.note).toBe(REFERENCE_NOTE + 4);
-        expect(e.bendCents).toBeCloseTo(-13.6);
+        expect(e.note).toBe(28);
+        expect(e.bendCents).toBeCloseTo(-28.89, 2);
 
         const his = centsToNote(1180.8);
-        expect(his.note).toBe(REFERENCE_NOTE + 12);
-        expect(his.bendCents).toBeCloseTo(-19.2);
+        expect(his.note).toBe(36);
+        expect(his.bendCents).toBeCloseTo(-34.49, 2);
+    });
+
+    it("keeps the bend within half a semitone", () => {
+        for (let cents = 0; cents < 7200; cents += 7.3) {
+            expect(Math.abs(centsToNote(cents).bendCents)).toBeLessThanOrEqual(50);
+        }
+    });
+
+    it("is undone by noteToCents", () => {
+        for (const cents of [0, 386.4, 1180.8, 4321.6]) {
+            const {note, bendCents} = centsToNote(cents);
+            expect(noteToCents(note, bendCents)).toBeCloseTo(cents, 9);
+        }
     });
 });
 
@@ -77,18 +100,20 @@ describe("exportComposition", () => {
 
         const [bendA, bendB, onA, onB] = events.map(e => e.message);
         expect(bendA).toMatchObject({kind: "pitchBend", channel: 0});
-        expect(onA).toMatchObject({kind: "noteOn", channel: 0, note: REFERENCE_NOTE + 4, velocity: 64});
+        expect(onA).toMatchObject({kind: "noteOn", channel: 0, note: centsToNote(386.4).note, velocity: 64});
         expect(bendB).toMatchObject({kind: "pitchBend", channel: 1});
-        expect(onB).toMatchObject({kind: "noteOn", channel: 1, note: REFERENCE_NOTE + 4});
+        expect(onB).toMatchObject({kind: "noteOn", channel: 1, note: centsToNote(408).note});
         expect(events[0].tick).toBe(480);
         expect(events[4].tick).toBe(720);
     });
 
     it("writes the bytes of a centred note exactly as specified", () => {
-        const {bytes} = exportComposition([note("a", 0, 0, 1)], KEY_CENTS);
+        // A key that sounds exactly at a 12-TET note
+        const centred = Math.ceil(REFERENCE_PITCH) * 100 - REFERENCE_PITCH * 100;
+        const {bytes} = exportComposition([note("a", 0, 0, 1)], [centred]);
         const data = Array.from(bytes);
         // Pitch bend, delta time 0, note on
-        const pattern = [0xe0, 0x00, 0x40, 0x00, 0x90, REFERENCE_NOTE, 0x40];
+        const pattern = [0xe0, 0x00, 0x40, 0x00, 0x90, Math.ceil(REFERENCE_PITCH), 0x40];
         const found = data.findIndex((_, i) => pattern.every((byte, offset) => data[i + offset] === byte));
         expect(found).toBeGreaterThan(-1);
     });
@@ -122,7 +147,7 @@ describe("exportComposition", () => {
     });
 
     it("skips notes beyond the MIDI note range", () => {
-        const result = exportComposition([note("a", 0, 0, 1)], [REFERENCE_NOTE * 0 + 100 * 100]);
+        const result = exportComposition([note("a", 0, 0, 1)], [11000]);
         expect(result.skippedOutOfRange).toBe(1);
         expect(result.exported).toBe(0);
     });
@@ -155,14 +180,14 @@ describe("importComposition", () => {
 
     it("maps plain 12-TET notes without pitch bend to the closest tone", () => {
         const track: MidiEvent[] = [
-            {tick: 0, message: {kind: "noteOn", channel: 0, note: REFERENCE_NOTE + 4, velocity: 100}},
-            {tick: 480, message: {kind: "noteOff", channel: 0, note: REFERENCE_NOTE + 4, velocity: 0}},
-            {tick: 480, message: {kind: "noteOn", channel: 0, note: REFERENCE_NOTE + 40, velocity: 100}},
-            {tick: 960, message: {kind: "noteOff", channel: 0, note: REFERENCE_NOTE + 40, velocity: 0}},
+            {tick: 0, message: {kind: "noteOn", channel: 0, note: E_NOTE, velocity: 100}},
+            {tick: 480, message: {kind: "noteOff", channel: 0, note: E_NOTE, velocity: 0}},
+            {tick: 480, message: {kind: "noteOn", channel: 0, note: E_NOTE + 36, velocity: 100}},
+            {tick: 960, message: {kind: "noteOff", channel: 0, note: E_NOTE + 36, velocity: 0}},
         ];
         const {notes, skippedNoKey} = importComposition(writeMidiFile(480, [track]), KEY_CENTS);
 
-        // 400 cents is 8 cents from e° and 14 from e-1
+        // A plain E sounds 7 cents above e° and 29 above e-1
         expect(notes.map(n => n.key)).toEqual([3]);
         expect(skippedNoKey).toBe(1);
         // Default tempo: a quarter note is half a second
@@ -174,9 +199,9 @@ describe("importComposition", () => {
             {tick: 0, message: {kind: "tempo", microsecondsPerQuarter: 1000000}},
             {tick: 480, message: {kind: "tempo", microsecondsPerQuarter: 250000}},
             // Bend arrives in the same tick as the note on, but after it in the file
-            {tick: 480, message: {kind: "noteOn", channel: 5, note: REFERENCE_NOTE + 4, velocity: 64}},
-            {tick: 480, message: {kind: "pitchBend", channel: 5, value: pitchBendValue(-13.6)}},
-            {tick: 960, message: {kind: "noteOff", channel: 5, note: REFERENCE_NOTE + 4, velocity: 0}},
+            {tick: 480, message: {kind: "noteOn", channel: 5, note: E_NOTE, velocity: 64}},
+            {tick: 480, message: {kind: "pitchBend", channel: 5, value: pitchBendValue(centsToNote(386.4).bendCents)}},
+            {tick: 960, message: {kind: "noteOff", channel: 5, note: E_NOTE, velocity: 0}},
         ];
         const {notes} = importComposition(writeMidiFile(480, [track]), KEY_CENTS);
 
@@ -188,8 +213,8 @@ describe("importComposition", () => {
 
     it("ends notes without a note off at the end of the file", () => {
         const track: MidiEvent[] = [
-            {tick: 0, message: {kind: "noteOn", channel: 0, note: REFERENCE_NOTE, velocity: 64}},
-            {tick: 960, message: {kind: "noteOn", channel: 1, note: REFERENCE_NOTE, velocity: 64}},
+            {tick: 0, message: {kind: "noteOn", channel: 0, note: C_NOTE, velocity: 64}},
+            {tick: 960, message: {kind: "noteOn", channel: 1, note: C_NOTE, velocity: 64}},
         ];
         const {notes} = importComposition(writeMidiFile(480, [track]), KEY_CENTS);
 

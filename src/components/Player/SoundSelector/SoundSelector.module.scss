@@ -15,6 +15,11 @@
   }
 }
 
+// Lets a long status (e.g. device names) go onto its own line
+.Wrap {
+  flex-wrap: wrap;
+}
+
 .Status {
   opacity: 0.7;
 }
